@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080d19">
+  <title>Wallet Admin</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body class="admin-body">
+  <div class="admin-layout">
+    <aside class="admin-sidebar">
+      <div class="sidebar-brand"><div class="brand-mark">W</div><div><strong>WALLET</strong><small>ADMIN CONSOLE</small></div></div>
+      <div class="sidebar-label">WORKSPACE</div>
+      <button class="side-link active" data-view="dashboard">▦ <span>Dashboard</span></button>
+      <button class="side-link" data-view="users">♙ <span>Users</span></button>
+      <button class="side-link" data-view="withdrawals">⇧ <span>Withdrawals</span></button>
+      <button class="side-link" data-view="gifts">◇ <span>Gift codes</span></button>
+      <button class="side-link" data-view="settings">⚙ <span>Bot settings</span></button>
+      <div class="sidebar-bottom"><span class="live-dot"></span> Connected bot <b>#12317850</b></div>
+    </aside>
+    <main class="admin-main">
+      <header class="admin-topbar"><div><p class="eyebrow">CONTROL CENTER</p><h1 id="adminHeading">Dashboard</h1></div><div class="admin-top-actions"><a href="/" class="admin-user">User Panel</a><div class="admin-user" id="adminUser">Admin</div></div></header>
+      <section class="admin-view" id="dashboardView">
+        <div class="admin-stats">
+          <article class="admin-stat"><span>Total users</span><strong id="adminUsers">—</strong><small>From all_users</small></article>
+          <article class="admin-stat"><span>Total withdrawals</span><strong id="adminWithdrawals">—</strong><small>Recorded by bot</small></article>
+          <article class="admin-stat"><span>Bot fund</span><strong id="adminFund">—</strong><small>Existing bot data</small></article>
+          <article class="admin-stat"><span>Withdraw mode</span><strong id="adminWithdrawMode">—</strong><small>admin_settings</small></article>
+        </div>
+        <div class="content-card"><div class="section-heading"><div><p class="eyebrow">BOT CONNECTION</p><h2>Existing data source</h2></div><span class="pill">12317850</span></div><p class="muted">The dashboard reads the same bot settings and records. No second balance or referral database is created.</p><p class="notice" id="adminConnection">Waiting for the secure TBC adapter.</p></div>
+      </section>
+      <section class="admin-view hidden" id="usersView"><div class="content-card"><h2>User lookup</h2><p class="muted">Search the bot's registered user list.</p><div class="search-row"><input id="userSearch" class="field" placeholder="Telegram user ID"><button class="primary-button" id="searchUserBtn">Search</button></div><pre class="result-panel" id="userResult">No user selected.</pre></div></section>
+      <section class="admin-view hidden" id="withdrawalsView"><div class="content-card"><h2>Withdrawal records</h2><p class="muted">Recent withdrawal entries from the bot.</p><div id="withdrawalList" class="record-list">No records loaded.</div></div></section>
+      <section class="admin-view hidden" id="giftsView"><div class="content-card"><h2>Gift code overview</h2><p class="muted">Gift code management remains governed by the existing bot commands.</p><div id="giftList" class="record-list">No gift data loaded.</div></div></section>
+      <section class="admin-view hidden" id="settingsView"><div class="content-card"><h2>Bot settings</h2><p class="muted">Read-only preview in this initial build. Settings will not be changed from this page until each action is mapped to the existing bot logic.</p><pre class="result-panel" id="settingsResult">Loading…</pre></div></section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="/admin.js"></script>
+</body>
+</html>
