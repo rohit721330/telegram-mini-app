@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#080d19">
+  <title>Wallet Mini App</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-mark">W</div>
+      <div class="brand-copy"><strong>WALLET</strong><span>SECURE MINI APP</span></div>
+      <button class="icon-button" id="refreshBtn" aria-label="Refresh">↻</button>
+    </header>
+    <main id="userApp" class="page-content">
+      <section class="welcome-row">
+        <div><p class="eyebrow">YOUR ACCOUNT</p><h1 id="welcomeName">Welcome</h1><p class="muted" id="telegramId">Connecting Telegram…</p></div>
+        <div class="avatar" id="avatar">U</div>
+      </section>
+      <section class="balance-card">
+        <div class="card-top"><span>AVAILABLE BALANCE</span><span class="live-dot">LIVE</span></div>
+        <div class="balance-value"><small>₹</small><strong id="balanceValue">—</strong></div>
+        <div class="balance-foot"><span>Synced with your bot account</span><span id="accountState">Loading</span></div>
+      </section>
+      <section class="quick-grid">
+        <button class="quick-action" data-tab="refer"><span class="quick-icon">↗</span><b>Refer</b><small>Invite & earn</small></button>
+        <button class="quick-action" data-tab="gift"><span class="quick-icon">◇</span><b>Gift</b><small>Redeem a code</small></button>
+        <button class="quick-action" data-tab="withdraw"><span class="quick-icon">⇧</span><b>Withdraw</b><small>Request payout</small></button>
+      </section>
+      <section class="content-card" id="homeSummary">
+        <div class="section-heading"><div><p class="eyebrow">OVERVIEW</p><h2>Account snapshot</h2></div><span class="pill">BOT DATA</span></div>
+        <div class="stat-row"><span>Total referrals</span><strong id="referralCount">—</strong></div>
+        <div class="stat-row"><span>Wallet</span><strong id="walletValue">Not linked</strong></div>
+        <div class="stat-row"><span>Withdrawal status</span><strong id="withdrawState">—</strong></div>
+        <p class="notice" id="homeNotice">Your account information will appear here after secure connection.</p>
+      </section>
+      <section class="tab-panel hidden" id="referPanel">
+        <div class="content-card">
+          <p class="eyebrow">GROW YOUR NETWORK</p><h2>Refer & earn</h2>
+          <p class="muted">Share your personal referral link. Referral rewards follow the rules configured in your Telegram bot.</p>
+          <div class="ref-link" id="refLink">Loading referral link…</div>
+          <button class="primary-button" id="copyRefBtn">Copy referral link</button>
+          <div class="stat-row"><span>Your referrals</span><strong id="referralCount2">—</strong></div>
+          <div class="stat-row"><span>Referral reward</span><strong id="refReward">—</strong></div>
+        </div>
+      </section>
+      <section class="tab-panel hidden" id="giftPanel">
+        <div class="content-card">
+          <p class="eyebrow">REWARD CENTER</p><h2>Redeem gift code</h2>
+          <p class="muted">Enter a valid gift code to claim its reward. Your bot will validate eligibility and claim limits.</p>
+          <label for="giftCode">Gift code</label><input id="giftCode" class="field" placeholder="Enter gift code" autocomplete="off">
+          <button class="primary-button" id="redeemGiftBtn">Redeem code</button>
+          <p class="form-message" id="giftMessage"></p>
+        </div>
+      </section>
+      <section class="tab-panel hidden" id="withdrawPanel">
+        <div class="content-card">
+          <p class="eyebrow">PAYOUT CENTER</p><h2>Withdraw funds</h2>
+          <div class="stat-row"><span>Available balance</span><strong id="withdrawBalance">₹—</strong></div>
+          <label for="walletInput">Payout wallet / number</label><input id="walletInput" class="field" placeholder="Your saved wallet">
+          <button class="secondary-button" id="saveWalletBtn">Save wallet</button>
+          <label for="withdrawAmount">Withdrawal amount (₹)</label><input id="withdrawAmount" class="field" inputmode="decimal" type="number" min="0" step="0.01" placeholder="Enter amount">
+          <label for="gatewaySelect">Available payout method</label><select id="gatewaySelect" class="field"><option value="">Loading methods…</option></select>
+          <button class="primary-button" id="withdrawBtn">Continue withdrawal</button>
+          <p class="form-message" id="withdrawMessage"></p>
+          <p class="notice">Withdrawals are processed using the existing bot's configured limits, eligibility checks and payout gateways.</p>
+        </div>
+      </section>
+    </main>
+    <main id="accessError" class="page-content hidden"><section class="content-card"><h2>Unable to connect</h2><p class="muted" id="accessErrorText">Open this page from your Telegram bot.</p></section></main>
+    <nav class="bottom-nav" id="bottomNav">
+      <button class="nav-item active" data-tab="home"><span>⌂</span><small>Home</small></button>
+      <button class="nav-item" data-tab="refer"><span>↗</span><small>Refer</small></button>
+      <button class="nav-item" data-tab="gift"><span>◇</span><small>Gift</small></button>
+      <button class="nav-item" data-tab="withdraw"><span>⇧</span><small>Withdraw</small></button>
+    </nav>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
