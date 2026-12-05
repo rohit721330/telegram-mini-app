@@ -3,38 +3,72 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#080d19">
-  <title>Wallet Admin</title>
+  <meta name="theme-color" content="#0b0d12">
+  <title>Wallet · Admin Console</title>
   <link rel="stylesheet" href="/styles.css">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body class="admin-body">
   <div class="admin-layout">
     <aside class="admin-sidebar">
-      <div class="sidebar-brand"><div class="brand-mark">W</div><div><strong>WALLET</strong><small>ADMIN CONSOLE</small></div></div>
-      <div class="sidebar-label">WORKSPACE</div>
-      <button class="side-link active" data-view="dashboard">▦ <span>Dashboard</span></button>
-      <button class="side-link" data-view="users">♙ <span>Users</span></button>
-      <button class="side-link" data-view="withdrawals">⇧ <span>Withdrawals</span></button>
-      <button class="side-link" data-view="gifts">◇ <span>Gift codes</span></button>
-      <button class="side-link" data-view="settings">⚙ <span>Bot settings</span></button>
-      <div class="sidebar-bottom"><span class="live-dot"></span> Connected bot <b>#12317850</b></div>
+      <a class="sidebar-brand" href="/admin"><div class="brand-mark">W</div><div><strong>WALLET</strong><small>ADMIN CONSOLE</small></div></a>
+      <div class="sidebar-label">OVERVIEW</div>
+      <button class="side-link active" data-view="dashboard"><span class="side-icon">▦</span><span>Dashboard</span></button>
+      <div class="sidebar-label">DATA MANAGEMENT</div>
+      <button class="side-link" data-view="users"><span class="side-icon">♙</span><span>Users</span></button>
+      <button class="side-link" data-view="transactions"><span class="side-icon">⇄</span><span>Transactions</span></button>
+      <button class="side-link" data-view="withdrawals"><span class="side-icon">⇧</span><span>Withdrawals</span></button>
+      <button class="side-link" data-view="gifts"><span class="side-icon">◇</span><span>Gift Codes</span></button>
+      <div class="sidebar-label">BOT CONFIGURATION</div>
+      <button class="side-link" data-view="channels"><span class="side-icon">▤</span><span>Channels</span></button>
+      <button class="side-link" data-view="settings"><span class="side-icon">⚙</span><span>Bot Settings</span></button>
+      <div class="sidebar-bottom"><span class="live-dot"></span> Linked bot <b>#12317850</b><small id="sidebarStatus">Checking connection…</small></div>
     </aside>
+
     <main class="admin-main">
-      <header class="admin-topbar"><div><p class="eyebrow">CONTROL CENTER</p><h1 id="adminHeading">Dashboard</h1></div><div class="admin-top-actions"><a href="/" class="admin-user">User Panel</a><div class="admin-user" id="adminUser">Admin</div></div></header>
+      <header class="admin-topbar">
+        <div><p class="eyebrow">WALLET MANAGEMENT</p><h1 id="adminHeading">Dashboard</h1><p class="muted" id="pageSubtitle">Live overview from your Telegram bot storage.</p></div>
+        <div class="admin-top-actions"><span class="admin-user" id="adminUser">Admin session</span><button class="refresh-button" id="refreshAdmin" type="button">↻ Refresh</button></div>
+      </header>
+
+      <div class="connection-banner" id="connectionBanner"><span class="status-dot"></span><span id="connectionText">Connecting securely to Telegram bot…</span></div>
+
       <section class="admin-view" id="dashboardView">
         <div class="admin-stats">
-          <article class="admin-stat"><span>Total users</span><strong id="adminUsers">—</strong><small>From all_users</small></article>
-          <article class="admin-stat"><span>Total withdrawals</span><strong id="adminWithdrawals">—</strong><small>Recorded by bot</small></article>
-          <article class="admin-stat"><span>Bot fund</span><strong id="adminFund">—</strong><small>Existing bot data</small></article>
-          <article class="admin-stat"><span>Withdraw mode</span><strong id="adminWithdrawMode">—</strong><small>admin_settings</small></article>
+          <article class="admin-stat"><span>Total users</span><strong id="adminUsers">—</strong><small>Registered in all_users</small></article>
+          <article class="admin-stat"><span>Withdrawals</span><strong id="adminWithdrawals">—</strong><small>Total processed count</small></article>
+          <article class="admin-stat"><span>Available fund</span><strong id="adminFund">—</strong><small>Remaining bot fund</small></article>
+          <article class="admin-stat"><span>Withdraw status</span><strong id="adminWithdrawMode">—</strong><small>Current bot setting</small></article>
         </div>
-        <div class="content-card"><div class="section-heading"><div><p class="eyebrow">BOT CONNECTION</p><h2>Existing data source</h2></div><span class="pill">12317850</span></div><p class="muted">The dashboard reads the same bot settings and records. No second balance or referral database is created.</p><p class="notice" id="adminConnection">Waiting for the secure TBC adapter.</p></div>
+        <div class="dashboard-grid">
+          <section class="admin-card"><div class="card-heading"><div><p class="eyebrow">BOT PROFILE</p><h2>Connected bot</h2></div><span class="pill" id="botIdPill">TBC #12317850</span></div><div class="bot-profile"><img id="botAvatar" alt="Bot profile" class="bot-avatar hidden"><div id="botAvatarFallback" class="bot-avatar-fallback">W</div><div><strong id="botName">Wallet Bot</strong><span id="botUsername">@username</span><small id="botTelegramId">Telegram ID —</small></div></div><div class="data-list" id="botInfoList"></div></section>
+          <section class="admin-card"><div class="card-heading"><div><p class="eyebrow">QUICK SUMMARY</p><h2>Bot health & totals</h2></div></div><div class="data-list" id="overviewList"><div class="empty-state">Waiting for bot data…</div></div></section>
+        </div>
+        <div class="dashboard-grid">
+          <section class="admin-card"><div class="card-heading"><div><p class="eyebrow">LATEST ACTIVITY</p><h2>Recent withdrawals</h2></div><button class="text-button" data-open="withdrawals">View all</button></div><div id="dashboardWithdrawals" class="record-list"><div class="empty-state">No data loaded.</div></div></section>
+          <section class="admin-card"><div class="card-heading"><div><p class="eyebrow">REWARD CENTER</p><h2>Gift code summary</h2></div><button class="text-button" data-open="gifts">View all</button></div><div id="dashboardGifts" class="record-list"><div class="empty-state">No data loaded.</div></div></section>
+        </div>
       </section>
-      <section class="admin-view hidden" id="usersView"><div class="content-card"><h2>User lookup</h2><p class="muted">Search the bot's registered user list.</p><div class="search-row"><input id="userSearch" class="field" placeholder="Telegram user ID"><button class="primary-button" id="searchUserBtn">Search</button></div><pre class="result-panel" id="userResult">No user selected.</pre></div></section>
-      <section class="admin-view hidden" id="withdrawalsView"><div class="content-card"><h2>Withdrawal records</h2><p class="muted">Recent withdrawal entries from the bot.</p><div id="withdrawalList" class="record-list">No records loaded.</div></div></section>
-      <section class="admin-view hidden" id="giftsView"><div class="content-card"><h2>Gift code overview</h2><p class="muted">Gift code management remains governed by the existing bot commands.</p><div id="giftList" class="record-list">No gift data loaded.</div></div></section>
-      <section class="admin-view hidden" id="settingsView"><div class="content-card"><h2>Bot settings</h2><p class="muted">Read-only preview in this initial build. Settings will not be changed from this page until each action is mapped to the existing bot logic.</p><pre class="result-panel" id="settingsResult">Loading…</pre></div></section>
+
+      <section class="admin-view hidden" id="usersView">
+        <section class="admin-card">
+          <div class="card-heading"><div><p class="eyebrow">USER DATABASE</p><h2>Registered users</h2><p class="muted">Search by Telegram ID, name or username.</p></div><span class="pill" id="userCount">— users</span></div>
+          <div class="search-row"><input id="userSearch" class="field" placeholder="Search users…" autocomplete="off"><button class="primary-button" id="searchUserBtn">Search</button></div>
+          <div class="table-wrap"><table class="data-table"><thead><tr><th>User</th><th>Telegram ID</th><th>Balance</th><th>Referrals</th><th>Verification</th><th>Status</th><th></th></tr></thead><tbody id="usersTable"><tr><td colspan="7" class="empty-state">Search or load users to begin.</td></tr></tbody></table></div>
+          <div class="pagination"><span id="usersPageInfo">—</span><div><button class="secondary-button compact" id="usersPrev" disabled>Previous</button><button class="secondary-button compact" id="usersNext" disabled>Next</button></div></div>
+        </section>
+        <section class="admin-card detail-card hidden" id="userDetailCard"><div class="card-heading"><div><p class="eyebrow">USER RECORD</p><h2 id="detailUserName">User details</h2><p class="muted" id="detailUserId"></p></div><button class="secondary-button compact" id="closeUserDetail">Close</button></div><div class="detail-grid" id="userDetailGrid"></div><h3 class="subheading">Verification status</h3><div class="data-list" id="userVerification"></div><h3 class="subheading">Referral network</h3><div id="userReferrals" class="record-list"></div><h3 class="subheading">Transaction history</h3><div id="userTransactions" class="record-list"></div><details class="raw-details"><summary>Stored user record</summary><pre class="result-panel" id="userRawRecord"></pre></details></section>
+      </section>
+
+      <section class="admin-view hidden" id="transactionsView"><section class="admin-card"><div class="card-heading"><div><p class="eyebrow">FINANCIAL ACTIVITY</p><h2>Transactions</h2><p class="muted">Recent withdrawal and gift-redemption records saved by the bot.</p></div><span class="pill" id="transactionCount">— records</span></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Type</th><th>User ID</th><th>Transaction ID</th><th>Amount</th><th>Method</th><th>Status</th><th>Time</th></tr></thead><tbody id="transactionsTable"><tr><td colspan="7" class="empty-state">No transactions loaded.</td></tr></tbody></table></div><div class="pagination"><span id="transactionsPageInfo">—</span><div><button class="secondary-button compact" id="transactionsPrev" disabled>Previous</button><button class="secondary-button compact" id="transactionsNext" disabled>Next</button></div></div></section></section>
+
+      <section class="admin-view hidden" id="withdrawalsView"><section class="admin-card"><div class="card-heading"><div><p class="eyebrow">PAYOUT RECORDS</p><h2>Recent withdrawals</h2><p class="muted">Withdrawal records from the bot's recent_withdrawals storage.</p></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>User ID</th><th>Amount</th><th>Original</th><th>Tax</th><th>Gateway</th><th>Status</th><th>Time</th></tr></thead><tbody id="withdrawalsTable"></tbody></table></div></section></section>
+
+      <section class="admin-view hidden" id="giftsView"><section class="admin-card"><div class="card-heading"><div><p class="eyebrow">REWARD MANAGEMENT</p><h2>Gift codes</h2><p class="muted">Current codes, reward amounts, claim counts and active state.</p></div><span class="pill" id="giftCount">— codes</span></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Code</th><th>Reward</th><th>Claims</th><th>Limit</th><th>Status</th></tr></thead><tbody id="giftsTable"></tbody></table></div></section></section>
+
+      <section class="admin-view hidden" id="channelsView"><div class="dashboard-grid"><section class="admin-card"><div class="card-heading"><div><p class="eyebrow">ACCESS CONTROL</p><h2>Required channels</h2></div><span class="pill" id="channelCount">— channels</span></div><div id="channelsList" class="record-list"></div></section><section class="admin-card"><div class="card-heading"><div><p class="eyebrow">PAYOUT ROUTING</p><h2>Payout channel</h2></div></div><div id="payoutChannel" class="data-list"></div></section></div></section>
+
+      <section class="admin-view hidden" id="settingsView"><section class="admin-card"><div class="card-heading"><div><p class="eyebrow">CONFIGURATION SNAPSHOT</p><h2>Bot settings</h2><p class="muted">Read-only view. Gateway credentials and secret values are never displayed.</p></div><span class="pill">READ ONLY</span></div><div class="settings-grid" id="settingsGrid"></div><details class="raw-details"><summary>Full safe settings object</summary><pre class="result-panel" id="settingsRaw"></pre></details></section></section>
     </main>
   </div>
   <div class="toast" id="toast" role="status"></div>
