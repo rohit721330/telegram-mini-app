@@ -18,6 +18,7 @@ function telegramUserFallback(){
   return tg?.initDataUnsafe?.user || {};
 }
 async function api(path, body={}){
+  console.info("[MINI_APP] api_request_started", {path, initDataPresent:Boolean(tg?.initData)});
   const response=await fetch(path,{
     method:"POST",
     headers:{"Content-Type":"application/json"},
@@ -25,6 +26,7 @@ async function api(path, body={}){
     body:JSON.stringify({initData:tg?.initData||"",...body})
   });
   const result=await response.json().catch(()=>({error:"Invalid server response"}));
+  console.info("[MINI_APP] api_response_received", {path, status:response.status, ok:response.ok, fields:Object.keys(result||{}), error:result?.error||null});
   if(!response.ok) throw new Error(result.error||("Request failed ("+response.status+")"));
   let data=result;
   for(let i=0;i<3 && data && data.data && typeof data.data==="object";i++) data=data.data;
@@ -95,6 +97,7 @@ function applyData(raw){
   $("homeNotice").textContent=data.notice || "Your data is synced from the linked Telegram bot.";
 }
 async function load(){
+  console.info("[MINI_APP] load_started", {telegramWebAppAvailable:Boolean(tg), initDataPresent:Boolean(tg?.initData), initDataUnsafeUserPresent:Boolean(tg?.initDataUnsafe?.user)});
   if(!tg?.initData){
     $("userApp").classList.add("hidden");
     $("bottomNav").classList.add("hidden");
@@ -112,16 +115,19 @@ async function load(){
     ]);
     if(summaryResult.status==="rejected") throw summaryResult.reason;
     const data=summaryResult.value || {};
+    console.info("[MINI_APP] summary_loaded", {hasUser:Boolean(data.user||data.user_details), hasBot:Boolean(data.bot||data.bot_details), balancePresent:data.balance!==undefined, referralsPresent:data.referrals!==undefined});
     applyData(data);
     if(botResult.status==="fulfilled"){
       const botInfo=botResult.value || {};
       state.bot={...(state.bot||{}),...botInfo};
       applyBotData(state.bot);
+      console.info("[MINI_APP] bot_profile_loaded", {namePresent:Boolean(state.bot?.name||state.bot?.first_name), usernamePresent:Boolean(state.bot?.username), photoPresent:Boolean(state.bot?.photo_data)});
     } else {
       console.error("Bot profile request failed:",botResult.reason?.message);
       $("homeNotice").textContent="Account data loaded. Bot profile could not be fetched: "+(botResult.reason?.message||"Unknown error");
     }
   }catch(e){
+    console.error("[MINI_APP] load_failed", {error:e.message});
     $("accountState").textContent="Connection needed";
     $("homeNotice").textContent=e.message;
     toast(e.message);
