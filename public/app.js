@@ -51,7 +51,14 @@ function setTab(tab){
   document.querySelectorAll(".nav-item").forEach(btn=>btn.classList.toggle("active",btn.dataset.tab===tab));
   if(tab==="withdraw" && state.data) $("withdrawBalance").textContent="₹"+money(state.data.balance);
 }
-function applyBotData(bot){\n  const details=bot||{};\n  const name=details.name || details.first_name || details.bot_name || "WALLET";\n  $("botName").textContent=name;\n  $("botUsername").textContent=details.username ? "@"+String(details.username).replace(/^@/,"") : "SECURE MINI APP";\n  setProfileImage($("botAvatar"),details.photo_data || details.profile_photo, name.slice(0,1).toUpperCase());\n}\nfunction applyData(raw){
+function applyBotData(bot){
+  const details=bot||{};
+  const name=details.name || details.first_name || details.bot_name || "WALLET";
+  $("botName").textContent=name;
+  $("botUsername").textContent=details.username ? "@"+String(details.username).replace(/^@/,"") : "SECURE MINI APP";
+  setProfileImage($("botAvatar"),details.photo_data || details.profile_photo, name.slice(0,1).toUpperCase());
+}
+function applyData(raw){
   const data=raw && typeof raw==="object" ? raw : {};
   const user=data.user || data.user_details || {};
   const bot=data.bot || data.bot_details || {};
@@ -70,10 +77,7 @@ function applyBotData(bot){\n  const details=bot||{};\n  const name=details.name
   $("telegramId").textContent="Telegram ID · "+(userId ?? "Unavailable");
   setProfileImage($("avatar"),user.photo_data,firstName.slice(0,1).toUpperCase());
 
-  const botName=bot.name || bot.first_name || "WALLET";
-  $("botName").textContent=botName;
-  $("botUsername").textContent=bot.username ? "@"+String(bot.username).replace(/^@/,"") : "SECURE MINI APP";
-  setProfileImage($("botAvatar"),bot.photo_data,(botName||"W").slice(0,1).toUpperCase());
+  applyBotData(bot);
 
   $("balanceValue").textContent=money(data.balance);
   $("referralCount").textContent=data.referrals ?? 0;
@@ -101,6 +105,11 @@ async function load(){
   try{
     const data=await api("/api/user/summary");
     applyData(data);
+    try {
+      const botInfo=await api("/api/bot/info");
+      state.bot={...(state.bot||{}),...botInfo};
+      applyBotData(state.bot);
+    } catch(botError) { console.warn("Bot profile request failed:",botError.message); }
   }catch(e){
     $("accountState").textContent="Connection needed";
     $("homeNotice").textContent=e.message;
