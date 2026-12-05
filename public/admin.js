@@ -61,6 +61,8 @@ function renderDashboard() {
   const settings = d.settings || {};
   renderKeyValues("overviewList", [
     ["Bot status", settings.bot_status], ["Withdraw status", settings.withdraw_status],
+    ["Total fund", money(d.total_fund)], ["Used fund", money(d.used_fund)], ["Withdrawn amount", money(d.total_withdraw_amount)],
+    ["Banned users", d.banned_users_count], ["Gift transactions", d.gift_transaction_count],
     ["Minimum withdrawal", money(settings.min_withdraw)], ["Withdrawal limits", safe(settings.withdraw_limit_min) + " – " + safe(settings.withdraw_limit_max)],
     ["Minimum referrals", settings.min_refers], ["Referral reward", "₹" + safe(settings.min_refer) + " – ₹" + safe(settings.max_refer)],
     ["Withdrawal tax", settings.withdraw_tax_enabled ? safe(settings.withdraw_tax_percent) + "%" : "Disabled"],
