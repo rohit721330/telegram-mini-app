@@ -47,6 +47,7 @@ function run(action) {
 }
 
 app.post("/api/user/summary", auth, run("user.summary"));
+app.post("/api/bot/info", auth, run("bot.info"));
 app.post("/api/user/redeem", auth, run("user.redeem"));
 app.post("/api/user/wallet", auth, run("user.wallet"));
 app.post("/api/user/withdraw", auth, run("user.withdraw"));
