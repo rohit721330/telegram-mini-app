@@ -25,8 +25,11 @@ async function api(path, body={}){
     body:JSON.stringify({initData:tg?.initData||"",...body})
   });
   const result=await response.json().catch(()=>({error:"Invalid server response"}));
-  if(!response.ok) throw new Error(result.error||"Request failed");
-  return result?.data && typeof result.data==="object" ? result.data : result;
+  if(!response.ok) throw new Error(result.error||("Request failed ("+response.status+")"));
+  let data=result;
+  for(let i=0;i<3 && data && data.data && typeof data.data==="object";i++) data=data.data;
+  if(data && data.ok===true && data.data && typeof data.data==="object") data=data.data;
+  return data || {};
 }
 function setProfileImage(element, data, fallbackText){
   if(!element) return;
@@ -103,13 +106,21 @@ async function load(){
   tg.expand();
   $("accountState").textContent="Connecting";
   try{
-    const data=await api("/api/user/summary");
+    const [summaryResult, botResult] = await Promise.allSettled([
+      api("/api/user/summary"),
+      api("/api/bot/info")
+    ]);
+    if(summaryResult.status==="rejected") throw summaryResult.reason;
+    const data=summaryResult.value || {};
     applyData(data);
-    try {
-      const botInfo=await api("/api/bot/info");
+    if(botResult.status==="fulfilled"){
+      const botInfo=botResult.value || {};
       state.bot={...(state.bot||{}),...botInfo};
       applyBotData(state.bot);
-    } catch(botError) { console.warn("Bot profile request failed:",botError.message); }
+    } else {
+      console.error("Bot profile request failed:",botResult.reason?.message);
+      $("homeNotice").textContent="Account data loaded. Bot profile could not be fetched: "+(botResult.reason?.message||"Unknown error");
+    }
   }catch(e){
     $("accountState").textContent="Connection needed";
     $("homeNotice").textContent=e.message;
