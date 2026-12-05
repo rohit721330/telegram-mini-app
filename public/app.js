@@ -51,7 +51,7 @@ function setTab(tab){
   document.querySelectorAll(".nav-item").forEach(btn=>btn.classList.toggle("active",btn.dataset.tab===tab));
   if(tab==="withdraw" && state.data) $("withdrawBalance").textContent="₹"+money(state.data.balance);
 }
-function applyData(raw){
+function applyBotData(bot){\n  const details=bot||{};\n  const name=details.name || details.first_name || details.bot_name || "WALLET";\n  $("botName").textContent=name;\n  $("botUsername").textContent=details.username ? "@"+String(details.username).replace(/^@/,"") : "SECURE MINI APP";\n  setProfileImage($("botAvatar"),details.photo_data || details.profile_photo, name.slice(0,1).toUpperCase());\n}\nfunction applyData(raw){
   const data=raw && typeof raw==="object" ? raw : {};
   const user=data.user || data.user_details || {};
   const bot=data.bot || data.bot_details || {};
