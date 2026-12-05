@@ -35,12 +35,16 @@ function run(action) {
         initData: req.initData,
         payload: req.body || {}
       });
-      res.set("Cache-Control", "no-store").json(result);
+      const normalized = result && result.ok === true && result.data && typeof result.data === "object"
+        ? result.data
+        : result;
+      res.set("Cache-Control", "no-store").json(normalized);
     } catch (error) {
+      console.error("TBC bridge action failed:", action, error.message);
       res.status(error.status || 503).json({
-        error: error.status === 401 || error.status === 403
-          ? error.message
-          : "The bot data service is temporarily unavailable. Check the TBC bridge configuration."
+        error: error.message || "TBC bridge request failed.",
+        action,
+        bridgeStatus: error.status || 503
       });
     }
   };
