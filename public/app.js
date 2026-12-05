@@ -1,13 +1,46 @@
 const tg = window.Telegram?.WebApp;
 const $ = (id) => document.getElementById(id);
-const state = { user: null, data: null, tab: "home" };
-function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2300)}
-function money(value){const n=Number(value||0);return n.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}
-async function api(path, body={}) {
-  const response = await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({initData:tg?.initData||"",...body})});
-  const result = await response.json().catch(()=>({error:"Invalid server response"}));
+const state = { user: null, bot: null, data: null, tab: "home" };
+
+function toast(message){
+  const el=$("toast");
+  if(!el) return;
+  el.textContent=message;
+  el.classList.add("show");
+  setTimeout(()=>el.classList.remove("show"),2300);
+}
+function money(value){
+  if(value===null || value===undefined || value==="") return "—";
+  const n=Number(value);
+  return Number.isFinite(n) ? n.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}) : "—";
+}
+function telegramUserFallback(){
+  return tg?.initDataUnsafe?.user || {};
+}
+async function api(path, body={}){
+  const response=await fetch(path,{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    cache:"no-store",
+    body:JSON.stringify({initData:tg?.initData||"",...body})
+  });
+  const result=await response.json().catch(()=>({error:"Invalid server response"}));
   if(!response.ok) throw new Error(result.error||"Request failed");
-  return result;
+  return result?.data && typeof result.data==="object" ? result.data : result;
+}
+function setProfileImage(element, data, fallbackText){
+  if(!element) return;
+  const clean=typeof data==="string" ? data.trim() : "";
+  if(clean && /^[A-Za-z0-9+/=]+$/.test(clean)){
+    element.textContent="";
+    element.style.backgroundImage='url("data:image/jpeg;base64,'+clean+'")';
+    element.style.backgroundSize="cover";
+    element.style.backgroundPosition="center";
+    element.style.backgroundRepeat="no-repeat";
+    return;
+  }
+  element.style.backgroundImage="";
+  element.textContent=fallbackText || "U";
 }
 function setTab(tab){
   state.tab=tab;
@@ -18,34 +51,85 @@ function setTab(tab){
   document.querySelectorAll(".nav-item").forEach(btn=>btn.classList.toggle("active",btn.dataset.tab===tab));
   if(tab==="withdraw" && state.data) $("withdrawBalance").textContent="₹"+money(state.data.balance);
 }
-function applyData(data){
+function applyData(raw){
+  const data=raw && typeof raw==="object" ? raw : {};
+  const user=data.user || data.user_details || {};
+  const bot=data.bot || data.bot_details || {};
+  const fallback=telegramUserFallback();
   state.data=data;
-  const user=data.user||{};
-  $("welcomeName").textContent="Hi, "+(user.first_name||"there");
-  $("telegramId").textContent="Telegram ID · "+user.id;
-  $("avatar").textContent=(user.first_name||"U").slice(0,1).toUpperCase();
+  state.user=user;
+  state.bot=bot;
+
+  const userId=user.id ?? user.user_id ?? fallback.id;
+  const firstName=user.first_name || fallback.first_name || user.name || "User";
+  const lastName=user.last_name || fallback.last_name || "";
+  const fullName=user.name || (firstName+" "+lastName).trim() || "User";
+  const username=(user.username || fallback.username || "").replace(/^@/,"");
+
+  $("welcomeName").textContent="Hi, "+firstName;
+  $("telegramId").textContent="Telegram ID · "+(userId ?? "Unavailable");
+  setProfileImage($("avatar"),user.photo_data,firstName.slice(0,1).toUpperCase());
+
+  const botName=bot.name || bot.first_name || "WALLET";
+  $("botName").textContent=botName;
+  $("botUsername").textContent=bot.username ? "@"+String(bot.username).replace(/^@/,"") : "SECURE MINI APP";
+  setProfileImage($("botAvatar"),bot.photo_data,(botName||"W").slice(0,1).toUpperCase());
+
   $("balanceValue").textContent=money(data.balance);
-  $("referralCount").textContent=data.referrals??0;
-  $("referralCount2").textContent=data.referrals??0;
-  $("walletValue").textContent=data.wallet_number||"Not linked";
-  $("walletInput").value=data.wallet_number||"";
-  $("withdrawState").textContent=data.withdraw_enabled?"Available":"Unavailable";
+  $("referralCount").textContent=data.referrals ?? 0;
+  $("referralCount2").textContent=data.referrals ?? 0;
+  $("walletValue").textContent=data.wallet_number || "Not linked";
+  $("walletInput").value=data.wallet_number || "";
+  $("withdrawState").textContent=data.withdraw_enabled===true ? "Available" : "Unavailable";
   $("accountState").textContent="Synced";
-  $("refReward").textContent=data.referral_reward??"Configured in bot";
-  $("refLink").textContent=data.referral_link||"Referral link unavailable";
+  $("refReward").textContent=data.referral_reward ?? "Configured in bot";
+  $("refLink").textContent=data.referral_link || "Referral link unavailable";
   $("withdrawBalance").textContent="₹"+money(data.balance);
-  $("homeNotice").textContent=data.notice||"Your data is synced from the linked Telegram bot.";
+  $("homeNotice").textContent=data.notice || "Your data is synced from the linked Telegram bot.";
 }
 async function load(){
-  if(!tg?.initData){$("userApp").classList.add("hidden");$("bottomNav").classList.add("hidden");$("accessError").classList.remove("hidden");$("accessErrorText").textContent="Open this Mini App from the Telegram bot to securely identify your account.";return}
-  tg.ready();tg.expand();
-  try{const data=await api("/api/user/summary");applyData(data)}
-  catch(e){$("accountState").textContent="Connection needed";$("homeNotice").textContent=e.message;toast(e.message)}
+  if(!tg?.initData){
+    $("userApp").classList.add("hidden");
+    $("bottomNav").classList.add("hidden");
+    $("accessError").classList.remove("hidden");
+    $("accessErrorText").textContent="Open this Mini App inside Telegram to securely load your account.";
+    return;
+  }
+  tg.ready();
+  tg.expand();
+  $("accountState").textContent="Connecting";
+  try{
+    const data=await api("/api/user/summary");
+    applyData(data);
+  }catch(e){
+    $("accountState").textContent="Connection needed";
+    $("homeNotice").textContent=e.message;
+    toast(e.message);
+  }
 }
 document.querySelectorAll("[data-tab]").forEach(btn=>btn.addEventListener("click",()=>setTab(btn.dataset.tab)));
 $("refreshBtn").addEventListener("click",load);
-$("copyRefBtn").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("refLink").textContent);toast("Referral link copied")}catch{toast("Copy is not available")}});
-$("redeemGiftBtn").addEventListener("click",async()=>{const code=$("giftCode").value.trim();if(!code){$("giftMessage").textContent="Enter a gift code first.";return}try{const r=await api("/api/user/redeem",{code});$("giftMessage").textContent=r.message||"Gift code submitted.";await load()}catch(e){$("giftMessage").textContent=e.message}});
-$("saveWalletBtn").addEventListener("click",async()=>{const wallet=$("walletInput").value.trim();if(!wallet){$("withdrawMessage").textContent="Enter a wallet first.";return}try{const r=await api("/api/user/wallet",{wallet});$("withdrawMessage").textContent=r.message||"Wallet saved.";await load()}catch(e){$("withdrawMessage").textContent=e.message}});
-$("withdrawBtn").addEventListener("click",()=>{const url="https://t.me/WalletWebTest_Bot";if(tg?.openTelegramLink)tg.openTelegramLink(url);else window.open(url,"_blank");$("withdrawMessage").textContent="Continue in the Telegram bot and use the existing withdrawal flow."});
+$("copyRefBtn").addEventListener("click",async()=>{
+  try{await navigator.clipboard.writeText($("refLink").textContent);toast("Referral link copied");}
+  catch{toast("Copy is not available");}
+});
+$("redeemGiftBtn").addEventListener("click",async()=>{
+  const code=$("giftCode").value.trim();
+  if(!code){$("giftMessage").textContent="Enter a gift code first.";return;}
+  try{const r=await api("/api/user/redeem",{code});$("giftMessage").textContent=r.message||"Gift code submitted.";await load();}
+  catch(e){$("giftMessage").textContent=e.message;}
+});
+$("saveWalletBtn").addEventListener("click",async()=>{
+  const wallet=$("walletInput").value.trim();
+  if(!wallet){$("withdrawMessage").textContent="Enter a wallet first.";return;}
+  try{const r=await api("/api/user/wallet",{wallet});$("withdrawMessage").textContent=r.message||"Wallet saved.";await load();}
+  catch(e){$("withdrawMessage").textContent=e.message;}
+});
+$("withdrawBtn").addEventListener("click",()=>{
+  const botUsername=state.bot?.username;
+  const url=botUsername ? "https://t.me/"+String(botUsername).replace(/^@/,"") : "https://t.me/WalletWebTest_Bot";
+  if(tg?.openTelegramLink) tg.openTelegramLink(url);
+  else window.open(url,"_blank");
+  $("withdrawMessage").textContent="Continue in the Telegram bot and use the existing withdrawal flow.";
+});
 load();
