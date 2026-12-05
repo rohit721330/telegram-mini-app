@@ -15,7 +15,9 @@ const bridgeUrl=process.env.TBC_BRIDGE_URL;
 const bridgeSecret=process.env.TBC_BRIDGE_SECRET;
 
 async function call({botId,action,initData,payload}){
+  console.info("[TBC_BRIDGE] request_started", {action, botId, bridgeUrlConfigured:Boolean(bridgeUrl), secretConfigured:Boolean(bridgeSecret), initDataPresent:Boolean(initData)});
   if(!bridgeUrl||!bridgeSecret) {
+    console.error("[TBC_BRIDGE] configuration_missing", {action, bridgeUrlConfigured:Boolean(bridgeUrl), secretConfigured:Boolean(bridgeSecret)});
     const error=new Error("TBC bridge is not connected yet. The website UI is ready, but live bot data is intentionally not simulated.");
     error.status=503;throw error;
   }
@@ -23,7 +25,9 @@ async function call({botId,action,initData,payload}){
   const timestamp=String(Math.floor(Date.now()/1000));
   const signature=crypto.createHmac("sha256",bridgeSecret).update(timestamp+"."+body).digest("hex");
   const response=await fetch(bridgeUrl,{method:"POST",headers:{"Content-Type":"application/json","X-Wallet-Timestamp":timestamp,"X-Wallet-Signature":signature},body});
+  console.info("[TBC_BRIDGE] http_response", {action, status:response.status, ok:response.ok});
   const result=await response.json().catch(()=>({error:"Invalid TBC bridge response"}));
+  console.info("[TBC_BRIDGE] payload_received", {action, resultOk:result?.ok, hasData:Boolean(result?.data), error:result?.error||null});
   if(!response.ok||result.ok===false){const error=new Error(result.error||"TBC bridge request failed");error.status=result.status||response.status||503;throw error}
   return result.data??result;
 }
