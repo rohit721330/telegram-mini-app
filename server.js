@@ -26,11 +26,28 @@ function registerBridge(req, res) {
     return res.status(401).json({error: "Bridge registration authorization failed."});
   }
 
-  const botId = String(req.body?.bot_id ?? req.body?.botId ?? "").trim();
+  const telegramBotId = String(req.body?.telegram_bot_id ?? "").trim();
+  const botToken = String(req.body?.bot_token ?? "").trim();
   const bridgeUrl = String(req.body?.bridge_url ?? req.body?.bridgeUrl ?? "").trim();
-  tbc.registerBridge({botId, bridgeUrl})
-    .then(result => res.set("Cache-Control", "no-store").json({ok: true, ...result}))
-    .catch(error => res.status(error.status || 503).json({error: error.message || "Bridge registration failed."}));
+
+  if (!/^\\d{5,15}$/.test(telegramBotId) || !/^\\d{5,15}:[A-Za-z0-9_-]+$/.test(botToken)) {
+    return res.status(400).json({error: "A valid Telegram bot ID and bot token are required."});
+  }
+
+  fetch("https://api.telegram.org/bot" + botToken + "/getMe")
+    .then(response => response.json())
+    .then(telegramResult => {
+      const verifiedId = String(telegramResult?.result?.id ?? "");
+      if (!telegramResult?.ok || telegramResult?.result?.is_bot !== true || verifiedId !== telegramBotId) {
+        return res.status(401).json({error: "Telegram bot token verification failed or the bot ID does not match."});
+      }
+      return tbc.registerBridge({botId: verifiedId, bridgeUrl})
+        .then(result => res.set("Cache-Control", "no-store").json({ok: true, ...result}));
+    })
+    .catch(error => {
+      if (res.headersSent) return;
+      res.status(error.status || 503).json({error: error.message || "Bridge registration failed."});
+    });
 }
 
 function auth(req, res, next) {
