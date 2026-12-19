@@ -1,6 +1,6 @@
 const tg = window.Telegram?.WebApp;
-const requestedBotId = new URLSearchParams(window.location.search).get("bot_id") || tg?.initDataUnsafe?.start_param?.match(/(?:^|&)bot_id=(\d{5,15})(?:&|$)/)?.[1] || "12317850";
-const APP_BOT_ID = /^\d{5,15}$/.test(requestedBotId) ? requestedBotId : "12317850";
+const requestedBotId = new URLSearchParams(window.location.search).get("bot_id") || tg?.initDataUnsafe?.start_param?.match(/(?:^|&)bot_id=(\d{5,15})(?:&|$)/)?.[1] || "9030523817";
+const APP_BOT_ID = /^\d{5,15}$/.test(requestedBotId) ? requestedBotId : "9030523817";
 const $ = (id) => document.getElementById(id);
 const state = { user: null, bot: null, data: null, tab: "home" };
 
