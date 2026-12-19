@@ -51,7 +51,7 @@ function setProfileImage(element, data, fallbackText){
 }
 function setTab(tab){
   state.tab=tab;
-  ["home","refer","gift","withdraw"].forEach(name=>{
+  ["home","refer","gift","withdraw","bot-info"].forEach(name=>{
     const panel=$(name==="home"?"homeSummary":name+"Panel");
     if(panel) panel.classList.toggle("hidden",name!==tab);
   });
@@ -70,12 +70,12 @@ function normalizeBotData(source){
   }
   return {
     ...details,
-    id:details.id || details.telegram_id || data.bot_id || data.telegram_bot_id || "",
-    name:details.name || details.first_name || details.bot_name || data.bot_name || data.bot_first_name || "",
-    first_name:details.first_name || details.name || data.bot_first_name || "",
-    username:details.username || details.bot_username || data.bot_username || "",
-    photo_data:details.photo_data || details.profile_photo || details.bot_photo_data || data.bot_photo_data || "",
-    profile_photo:details.profile_photo || details.photo_data || data.bot_photo_data || ""
+    id:details.id || details.telegram_id || data.id || data.telegram_id || data.bot_id || data.telegram_bot_id || "",
+    name:details.name || details.first_name || details.bot_name || data.name || data.first_name || data.bot_name || data.bot_first_name || "",
+    first_name:details.first_name || details.name || data.first_name || data.name || data.bot_first_name || "",
+    username:details.username || details.bot_username || data.username || data.bot_username || "",
+    photo_data:details.photo_data || details.profile_photo || details.bot_photo_data || data.photo_data || data.profile_photo || data.bot_photo_data || "",
+    profile_photo:details.profile_photo || details.photo_data || data.profile_photo || data.photo_data || data.bot_photo_data || ""
   };
 }
 function applyBotData(bot){
@@ -84,6 +84,28 @@ function applyBotData(bot){
   $("botName").textContent=name;
   $("botUsername").textContent=details.username ? "@"+String(details.username).replace(/^@/,"") : "SECURE MINI APP";
   setProfileImage($("botAvatar"),details.photo_data || details.profile_photo, name.slice(0,1).toUpperCase());
+  renderBotInfo(details);
+}
+function renderBotInfo(bot){
+  const details=normalizeBotData(bot);
+  const name=details.name || details.first_name || "Telegram Bot";
+  const username=String(details.username || "").replace(/^@/,"");
+  const id=details.id || "";
+  $("botInfoName").textContent=name;
+  $("botInfoUsername").textContent=username ? "@"+username : "Username unavailable";
+  $("botInfoId").textContent=id || "Unavailable";
+  $("botInfoNameValue").textContent=name;
+  $("botInfoUsernameValue").textContent=username ? "@"+username : "Unavailable";
+  $("botInfoPhotoState").textContent=details.photo_data || details.profile_photo ? "Available" : "Not available";
+  setProfileImage($("botInfoAvatar"),details.photo_data || details.profile_photo,name.slice(0,1).toUpperCase());
+  $("openBotBtn").disabled=!username;
+  $("openBotBtn").onclick=()=>{
+    if(!username) return;
+    const url="https://t.me/"+username;
+    if(tg?.openTelegramLink) tg.openTelegramLink(url);
+    else window.open(url,"_blank");
+  };
+  $("botInfoNotice").textContent=id ? "This profile belongs to the Telegram bot connected to this Mini App." : "Bot profile details are currently unavailable. Refresh to try again.";
 }
 function applyData(raw){
   const data=raw && typeof raw==="object" ? raw : {};
@@ -143,10 +165,12 @@ async function load(){
       const botInfo=normalizeBotData(botResult.value || {});
       state.bot=normalizeBotData({...data,...(state.bot||{}),...botInfo});
       applyBotData(state.bot);
+      renderBotInfo(state.bot);
       console.info("[MINI_APP] bot_profile_loaded", {namePresent:Boolean(state.bot?.name||state.bot?.first_name), usernamePresent:Boolean(state.bot?.username), photoPresent:Boolean(state.bot?.photo_data), fields:Object.keys(botInfo)});
     } else {
       console.error("Bot profile request failed:",botResult.reason?.message);
       $("homeNotice").textContent="Account data loaded. Bot profile could not be fetched: "+(botResult.reason?.message||"Unknown error");
+      $("botInfoNotice").textContent="Bot profile could not be fetched: "+(botResult.reason?.message||"Unknown error");
     }
   }catch(e){
     console.error("[MINI_APP] load_failed", {error:e.message});
