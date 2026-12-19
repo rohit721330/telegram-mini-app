@@ -21,7 +21,7 @@ function safeSecretMatch(candidate) {
 
 function registerBridge(req, res) {
   const authorization = String(req.get("authorization") || "");
-  const match = /^Bearer\s+(.+)$/i.exec(authorization);
+  const match = /^Bearer\\s+(.+)$/i.exec(authorization);
   if (!match || !safeSecretMatch(match[1])) {
     return res.status(401).json({error: "Bridge registration authorization failed."});
   }
@@ -40,7 +40,7 @@ function auth(req, res, next) {
   }
   const rawBotId = req.body?.botId ?? req.body?.bot_id ?? DEFAULT_BOT_ID;
   const botId = String(rawBotId).trim();
-  if (!/^\d{5,15}$/.test(botId)) {
+  if (!/^\\d{5,15}$/.test(botId)) {
     return res.status(400).json({ error: "Invalid Telegram bot ID." });
   }
   req.botId = botId;
@@ -63,6 +63,23 @@ function admin(req, res, next) {
     });
 }
 
+function unwrapBridgeResponse(value) {
+  let current = value;
+  for (let depth = 0; depth < 4; depth++) {
+    if (!current || typeof current !== "object" || Array.isArray(current) || current.ok !== true) break;
+    if (current.data && typeof current.data === "object") {
+      current = current.data;
+      continue;
+    }
+    if (current.result && typeof current.result === "object") {
+      current = current.result;
+      continue;
+    }
+    break;
+  }
+  return current;
+}
+
 function run(action) {
   return async (req, res) => {
     try {
@@ -73,9 +90,7 @@ function run(action) {
         initData: req.initData,
         payload: req.body || {}
       });
-      const normalized = result && result.ok === true && result.data && typeof result.data === "object"
-        ? result.data
-        : result;
+      const normalized = unwrapBridgeResponse(result);
       console.info("[API_ROUTE] request_succeeded", {
         action, path: req.path, botId: req.botId, fields: Object.keys(normalized || {})
       });
@@ -110,7 +125,7 @@ app.post("/api/admin/bot-info", auth, admin, run("bot.info"));
 
 app.get("/health", async (req, res) => {
   const botId = String(req.query.bot_id || DEFAULT_BOT_ID);
-  const validBotId = /^\d{5,15}$/.test(botId);
+  const validBotId = /^\\d{5,15}$/.test(botId);
   try {
     const configuredBotIds = await tbc.configuredBotIds();
     res.json({
