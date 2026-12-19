@@ -1,60 +1,147 @@
 /*
- * Multi-bot TBC bridge adapter.
- * Each bot has its own TBC webhook URL; all configured bots share the
- * server-side HMAC secret. Bot IDs and URLs are never exposed to browser code.
+ * Dynamic TBC bridge registry.
+ * Telegram Bot IDs are resolved through Vercel Edge Config at runtime.
+ * No per-bot IDs or webhook URLs are stored in environment variables.
  */
 import crypto from "node:crypto";
 
-const legacyBotId = String(process.env.TBC_BOT_ID || "12317850");
-const legacyBridgeUrl = String(process.env.TBC_BRIDGE_URL || "").trim();
 const bridgeSecret = String(process.env.TBC_BRIDGE_SECRET || "");
+const registryId = String(process.env.TBC_BRIDGE_REGISTRY_ID || "").trim();
+const registryToken = String(process.env.TBC_BRIDGE_REGISTRY_TOKEN || "").trim();
+const REGISTRY_CACHE_MS = 10000;
+let registryCache = {expiresAt: 0, urls: {}};
 
-function readBridgeUrls() {
-  const raw = String(process.env.TBC_BRIDGE_URLS || "").trim();
-  if (!raw) return {};
+function validBotId(value) {
+  return /^\\d{5,15}$/.test(String(value || ""));
+}
+
+function validateBridgeUrl(value) {
   try {
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
-    const result = {};
-    for (const [id, url] of Object.entries(parsed)) {
-      if (/^\d{5,15}$/.test(String(id)) && typeof url === "string" && /^https:\/\//i.test(url.trim())) {
-        result[String(id)] = url.trim();
-      }
-    }
-    return result;
-  } catch (error) {
-    console.error("[TBC_BRIDGE] invalid_TBC_BRIDGE_URLS_json");
-    return {};
+    const url = new URL(String(value || "").trim());
+    return url.protocol === "https:" &&
+      url.hostname === "api.telebotcreator.com" &&
+      url.pathname === "/new-webhook" &&
+      Boolean(url.searchParams.get("data")) &&
+      !url.username && !url.password && !url.port
+      ? url.toString()
+      : "";
+  } catch {
+    return "";
   }
 }
 
-function bridgeUrlFor(botId) {
-  const id = String(botId || "");
-  const urls = readBridgeUrls();
-  if (urls[id]) return urls[id];
-  if (id === legacyBotId) return legacyBridgeUrl;
-  return "";
+function registryReady() {
+  return Boolean(registryId && registryToken);
 }
 
-async function call({botId, action, initData, payload}) {
+async function readRegistry(force = false) {
+  if (!registryReady()) {
+    const error = new Error("Dynamic TBC bridge registry is not configured.");
+    error.status = 503;
+    throw error;
+  }
+
+  if (!force && registryCache.expiresAt > Date.now()) return registryCache.urls;
+
+  const response = await fetch(
+    "https://api.vercel.com/v1/global-config/" + encodeURIComponent(registryId) + "/items",
+    {method: "GET", headers: {Authorization: "Bearer " + registryToken}}
+  );
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    console.error("[TBC_REGISTRY] read_failed", {status: response.status});
+    const error = new Error("Could not read the dynamic TBC bridge registry.");
+    error.status = 503;
+    throw error;
+  }
+
+  const items = Array.isArray(result?.result)
+    ? result.result
+    : Array.isArray(result?.items) ? result.items : [];
+  const urls = {};
+  for (const item of items) {
+    const match = /^bridge_(\\d{5,15})$/.exec(String(item?.key || ""));
+    const url = validateBridgeUrl(item?.value);
+    if (match && url) urls[match[1]] = url;
+  }
+  registryCache = {expiresAt: Date.now() + REGISTRY_CACHE_MS, urls};
+  return urls;
+}
+
+async function getBridgeUrl(botId) {
   const id = String(botId || "");
-  const bridgeUrl = bridgeUrlFor(id);
-  console.info("[TBC_BRIDGE] request_started", {
-    action, botId: id, bridgeUrlConfigured: Boolean(bridgeUrl),
-    secretConfigured: Boolean(bridgeSecret), initDataPresent: Boolean(initData)
-  });
-  if (!/^\d{5,15}$/.test(id)) {
+  if (!validBotId(id)) return "";
+  const urls = await readRegistry();
+  return urls[id] || "";
+}
+
+async function registerBridge({botId, bridgeUrl}) {
+  const id = String(botId || "").trim();
+  const url = validateBridgeUrl(bridgeUrl);
+  if (!validBotId(id)) {
     const error = new Error("A valid Telegram bot ID is required.");
     error.status = 400;
     throw error;
   }
+  if (!url) {
+    const error = new Error("A valid TeleBot Creator webhook URL is required.");
+    error.status = 400;
+    throw error;
+  }
+  if (!registryReady()) {
+    const error = new Error("Dynamic TBC bridge registry is not configured.");
+    error.status = 503;
+    throw error;
+  }
+
+  const response = await fetch(
+    "https://api.vercel.com/v1/global-config/" + encodeURIComponent(registryId) + "/items",
+    {
+      method: "PATCH",
+      headers: {
+        Authorization: "Bearer " + registryToken,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        items: [{operation: "upsert", key: "bridge_" + id, value: url}]
+      })
+    }
+  );
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    console.error("[TBC_REGISTRY] write_failed", {botId: id, status: response.status});
+    const error = new Error("Could not register this bot's TBC bridge URL.");
+    error.status = 503;
+    throw error;
+  }
+
+  registryCache.urls[id] = url;
+  registryCache.expiresAt = Date.now() + REGISTRY_CACHE_MS;
+  console.info("[TBC_REGISTRY] bridge_registered", {botId: id});
+  return {botId: id, registered: true};
+}
+
+async function call({botId, action, initData, payload}) {
+  const id = String(botId || "");
+  if (!validBotId(id)) {
+    const error = new Error("A valid Telegram bot ID is required.");
+    error.status = 400;
+    throw error;
+  }
+
+  const bridgeUrl = await getBridgeUrl(id);
+  console.info("[TBC_BRIDGE] request_started", {
+    action, botId: id, bridgeUrlConfigured: Boolean(bridgeUrl),
+    secretConfigured: Boolean(bridgeSecret), initDataPresent: Boolean(initData)
+  });
+
   if (!bridgeUrl || !bridgeSecret) {
     console.error("[TBC_BRIDGE] configuration_missing", {
       action, botId: id, bridgeUrlConfigured: Boolean(bridgeUrl),
       secretConfigured: Boolean(bridgeSecret)
     });
     const error = new Error(!bridgeUrl
-      ? "No TBC bridge URL is configured for bot #" + id + "."
+      ? "No TBC bridge URL is registered for Telegram bot #" + id + ". Start the bot once to complete automatic bridge registration."
       : "The TBC bridge signing secret is not configured.");
     error.status = 503;
     throw error;
@@ -95,12 +182,7 @@ async function isAdmin(botId, initData) {
 export const tbc = {
   call,
   isAdmin,
-  isConfigured(botId) {
-    return Boolean(bridgeSecret && bridgeUrlFor(String(botId || legacyBotId)));
-  },
-  configuredBotIds() {
-    const ids = Object.keys(readBridgeUrls());
-    if (legacyBridgeUrl && !ids.includes(legacyBotId)) ids.push(legacyBotId);
-    return ids;
-  }
+  registerBridge,
+  isConfigured: async botId => Boolean(await getBridgeUrl(botId) && bridgeSecret),
+  configuredBotIds: async () => Object.keys(await readRegistry())
 };
