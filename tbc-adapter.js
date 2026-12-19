@@ -44,7 +44,7 @@ async function readRegistry(force = false) {
   if (!force && registryCache.expiresAt > Date.now()) return registryCache.urls;
 
   const response = await fetch(
-    "https://api.vercel.com/v1/global-config/" + encodeURIComponent(registryId) + "/items",
+    "https://global-config.vercel.com/" + encodeURIComponent(registryId) + "/items?token=" + encodeURIComponent(registryToken),
     {method: "GET", headers: {Authorization: "Bearer " + registryToken}}
   );
   const result = await response.json().catch(() => ({}));
@@ -94,12 +94,18 @@ async function registerBridge({botId, bridgeUrl}) {
     throw error;
   }
 
+  const vercelApiToken = String(process.env.VERCEL_API_TOKEN || "").trim();
+  if (!vercelApiToken) {
+    const error = new Error("Bridge registration is not enabled yet: VERCEL_API_TOKEN is missing.");
+    error.status = 503;
+    throw error;
+  }
   const response = await fetch(
-    "https://api.vercel.com/v1/global-config/" + encodeURIComponent(registryId) + "/items",
+    "https://api.vercel.com/v1/global-config/" + encodeURIComponent(registryId) + "/items?teamId=" + encodeURIComponent(String(process.env.VERCEL_TEAM_ID || "")),
     {
       method: "PATCH",
       headers: {
-        Authorization: "Bearer " + registryToken,
+        Authorization: "Bearer " + vercelApiToken,
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
