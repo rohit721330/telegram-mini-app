@@ -7,7 +7,7 @@ import crypto from "node:crypto";
 
 const bridgeSecret = String(process.env.TBC_BRIDGE_SECRET || "");
 const registryId = String(process.env.TBC_BRIDGE_REGISTRY_ID || "").trim();
-const vercelApiToken = String(process.env.VERCEL_API_TOKEN || "").trim();
+const vercelApiToken = String(process.env.TBC_BRIDGE_REGISTRY_TOKEN || process.env.VERCEL_API_TOKEN || "").trim();
 const vercelTeamId = String(process.env.VERCEL_TEAM_ID || "").trim();
 const REGISTRY_CACHE_MS = 10000;
 let registryCache = {expiresAt: 0, urls: {}};
@@ -42,7 +42,7 @@ async function readRegistry(force = false) {
     throw error;
   }
   if (!vercelApiToken) {
-    const error = new Error("Bridge registry access is unavailable: VERCEL_API_TOKEN is missing.");
+    const error = new Error("Bridge registry access is unavailable: TBC_BRIDGE_REGISTRY_TOKEN (or VERCEL_API_TOKEN) is missing.");
     error.status = 503;
     throw error;
   }
@@ -124,7 +124,7 @@ async function registerBridge({botId, bridgeUrl}) {
   }
 
   if (!vercelApiToken) {
-    const error = new Error("Bridge registration is not enabled yet: VERCEL_API_TOKEN is missing.");
+    const error = new Error("Bridge registration is not enabled yet: TBC_BRIDGE_REGISTRY_TOKEN (or VERCEL_API_TOKEN) is missing.");
     error.status = 503;
     throw error;
   }
