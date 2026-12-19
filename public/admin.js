@@ -1,6 +1,6 @@
 const tg = window.Telegram?.WebApp;
 const requestedBotId = new URLSearchParams(window.location.search).get("bot_id") || "12317850";
-const APP_BOT_ID = /^\\d{5,15}$/.test(requestedBotId) ? requestedBotId : "12317850";
+const APP_BOT_ID = /^\d{5,15}$/.test(requestedBotId) ? requestedBotId : "12317850";
 const $ = id => document.getElementById(id);
 const state = { initData: "", botId: APP_BOT_ID, summary: null, users: [], userOffset: 0, userQuery: "", userLimit: 25, transactions: [], transactionOffset: 0, transactionLimit: 25 };
 
