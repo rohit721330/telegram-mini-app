@@ -108,6 +108,18 @@ function run(action) {
         payload: req.body || {}
       });
       const normalized = unwrapBridgeResponse(result);
+      if (
+        normalized &&
+        typeof normalized === "object" &&
+        !Array.isArray(normalized) &&
+        (normalized.ok === false || (typeof normalized.error === "string" && normalized.error))
+      ) {
+        const bridgeError = new Error(
+          String(normalized.error || "TBC bridge returned an unsuccessful response.")
+        );
+        bridgeError.status = Number(normalized.status) || 503;
+        throw bridgeError;
+      }
       if (action === "bot.info") {
         const profile = normalized && typeof normalized === "object" ? normalized : {};
         const photoData = typeof profile.photo_data === "string" ? profile.photo_data : "";
