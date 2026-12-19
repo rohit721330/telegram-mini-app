@@ -55,14 +55,31 @@ async function readRegistry(force = false) {
     throw error;
   }
 
-  const items = Array.isArray(result?.result)
-    ? result.result
-    : Array.isArray(result?.items) ? result.items : [];
   const urls = {};
-  for (const item of items) {
-    const match = /^bridge_(\d{5,15})$/.exec(String(item?.key || ""));
-    const url = validateBridgeUrl(item?.value);
-    if (match && url) urls[match[1]] = url;
+  const itemList = Array.isArray(result?.result)
+    ? result.result
+    : Array.isArray(result?.items) ? result.items
+    : Array.isArray(result?.result?.items) ? result.result.items
+    : null;
+
+  if (itemList) {
+    for (const item of itemList) {
+      const match = /^bridge_(\d{5,15})$/.exec(String(item?.key || ""));
+      const url = validateBridgeUrl(item?.value);
+      if (match && url) urls[match[1]] = url;
+    }
+  } else {
+    const itemMap = result?.items && typeof result.items === "object"
+      ? result.items
+      : result?.result?.items && typeof result.result.items === "object"
+        ? result.result.items
+        : result?.result && typeof result.result === "object"
+          ? result.result : {};
+    for (const [key, value] of Object.entries(itemMap)) {
+      const match = /^bridge_(\d{5,15})$/.exec(String(key));
+      const url = validateBridgeUrl(value);
+      if (match && url) urls[match[1]] = url;
+    }
   }
   registryCache = {expiresAt: Date.now() + REGISTRY_CACHE_MS, urls};
   return urls;
