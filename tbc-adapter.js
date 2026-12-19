@@ -56,31 +56,37 @@ async function readRegistry(force = false) {
   }
 
   const urls = {};
-  const itemList = Array.isArray(result?.result)
-    ? result.result
-    : Array.isArray(result?.items) ? result.items
-    : Array.isArray(result?.result?.items) ? result.result.items
-    : null;
+  const candidates = [
+    result?.items,
+    result?.result?.items,
+    result?.data?.items,
+    result?.result,
+    result?.data,
+    result
+  ];
 
-  if (itemList) {
-    for (const item of itemList) {
-      const match = /^bridge_(\d{5,15})$/.exec(String(item?.key || ""));
-      const url = validateBridgeUrl(item?.value);
-      if (match && url) urls[match[1]] = url;
-    }
-  } else {
-    const itemMap = result?.items && typeof result.items === "object"
-      ? result.items
-      : result?.result?.items && typeof result.result.items === "object"
-        ? result.result.items
-        : result?.result && typeof result.result === "object"
-          ? result.result : {};
-    for (const [key, value] of Object.entries(itemMap)) {
-      const match = /^bridge_(\d{5,15})$/.exec(String(key));
+  let parsed = false;
+  for (const candidate of candidates) {
+    if (!candidate || typeof candidate !== "object") continue;
+    parsed = true;
+    const entries = Array.isArray(candidate)
+      ? candidate.map(item => [item?.key, item?.value])
+      : Object.entries(candidate);
+    for (const [rawKey, rawValue] of entries) {
+      const key = String(rawKey || "");
+      const match = /^bridge_(\\d{5,15})$/.exec(key);
+      const value = rawValue && typeof rawValue === "object" && "value" in rawValue
+        ? rawValue.value : rawValue;
       const url = validateBridgeUrl(value);
       if (match && url) urls[match[1]] = url;
     }
+    if (Object.keys(urls).length) break;
   }
+  console.info("[TBC_REGISTRY] read_succeeded", {
+    status: response.status,
+    parsed,
+    configuredBotCount: Object.keys(urls).length
+  });
   registryCache = {expiresAt: Date.now() + REGISTRY_CACHE_MS, urls};
   return urls;
 }
