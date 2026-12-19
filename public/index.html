@@ -29,6 +29,7 @@
         <button class="quick-action" data-tab="refer"><span class="quick-icon">↗</span><b>Refer</b><small>Invite & earn</small></button>
         <button class="quick-action" data-tab="gift"><span class="quick-icon">◇</span><b>Gift</b><small>Redeem a code</small></button>
         <button class="quick-action" data-tab="withdraw"><span class="quick-icon">⇧</span><b>Withdraw</b><small>Request payout</small></button>
+        <button class="quick-action" data-tab="bot-info"><span class="quick-icon">ⓘ</span><b>Bot Info</b><small>View bot profile</small></button>
       </section>
       <section class="content-card" id="homeSummary">
         <div class="section-heading"><div><p class="eyebrow">OVERVIEW</p><h2>Account snapshot</h2></div><span class="pill">BOT DATA</span></div>
@@ -68,6 +69,18 @@
           <p class="notice">Withdrawals are processed using the existing bot's configured limits, eligibility checks and payout gateways.</p>
         </div>
       </section>
+      <section class="tab-panel hidden" id="bot-infoPanel">
+        <div class="content-card bot-info-card">
+          <p class="eyebrow">TELEGRAM BOT PROFILE</p><h2>Bot Information</h2>
+          <div class="bot-info-profile"><div class="bot-info-avatar" id="botInfoAvatar">B</div><div><strong id="botInfoName">Loading bot…</strong><span id="botInfoUsername">Fetching username</span></div></div>
+          <div class="stat-row"><span>Telegram Bot ID</span><strong id="botInfoId">—</strong></div>
+          <div class="stat-row"><span>Bot Name</span><strong id="botInfoNameValue">—</strong></div>
+          <div class="stat-row"><span>Username</span><strong id="botInfoUsernameValue">—</strong></div>
+          <div class="stat-row"><span>Profile Photo</span><strong id="botInfoPhotoState">Checking…</strong></div>
+          <button class="primary-button" id="openBotBtn">Open Telegram Bot</button>
+          <p class="notice" id="botInfoNotice">Bot information is fetched securely from the connected Telegram bot.</p>
+        </div>
+      </section>
     </main>
     <main id="accessError" class="page-content hidden"><section class="content-card"><h2>Unable to connect</h2><p class="muted" id="accessErrorText">Open this page from your Telegram bot.</p></section></main>
     <nav class="bottom-nav" id="bottomNav">
@@ -75,6 +88,7 @@
       <button class="nav-item" data-tab="refer"><span>↗</span><small>Refer</small></button>
       <button class="nav-item" data-tab="gift"><span>◇</span><small>Gift</small></button>
       <button class="nav-item" data-tab="withdraw"><span>⇧</span><small>Withdraw</small></button>
+      <button class="nav-item" data-tab="bot-info"><span>ⓘ</span><small>Bot Info</small></button>
     </nav>
   </div>
   <div class="toast" id="toast" role="status"></div>
