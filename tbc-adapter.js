@@ -74,7 +74,7 @@ async function readRegistry(force = false) {
       : Object.entries(candidate);
     for (const [rawKey, rawValue] of entries) {
       const key = String(rawKey || "");
-      const match = /^bridge_(\\d{5,15})$/.exec(key);
+      const match = /^bridge_(\d{5,15})$/.exec(key);
       const value = rawValue && typeof rawValue === "object" && "value" in rawValue
         ? rawValue.value : rawValue;
       const url = validateBridgeUrl(value);
