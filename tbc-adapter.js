@@ -32,12 +32,17 @@ function validateBridgeUrl(value) {
 }
 
 function registryReady() {
-  return Boolean(registryId && vercelApiToken && vercelTeamId);
+  return Boolean(registryId && vercelTeamId);
 }
 
 async function readRegistry(force = false) {
   if (!registryReady()) {
     const error = new Error("Dynamic TBC bridge registry is not configured.");
+    error.status = 503;
+    throw error;
+  }
+  if (!vercelApiToken) {
+    const error = new Error("Bridge registry access is unavailable: VERCEL_API_TOKEN is missing.");
     error.status = 503;
     throw error;
   }
