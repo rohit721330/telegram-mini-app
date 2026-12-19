@@ -207,16 +207,24 @@ async function call({botId, action, initData, payload}) {
   });
   console.info("[TBC_BRIDGE] http_response", {action, botId: id, status: response.status, ok: response.ok});
   const result = await response.json().catch(() => ({error: "Invalid TBC bridge response"}));
+  const returnedData = result?.data ?? result;
   console.info("[TBC_BRIDGE] payload_received", {
-    action, botId: id, resultOk: result?.ok, hasData: Boolean(result?.data),
-    error: result?.error || null
+    action,
+    botId: id,
+    httpOk: response.ok,
+    envelopeOk: result?.ok,
+    hasData: Boolean(result?.data),
+    returnedFields: returnedData && typeof returnedData === "object" ? Object.keys(returnedData) : [],
+    returnedOk: returnedData?.ok,
+    returnedStatus: returnedData?.status,
+    error: returnedData?.error || result?.error || null
   });
-  if (!response.ok || result.ok === false) {
-    const error = new Error(result.error || "TBC bridge request failed");
-    error.status = result.status || response.status || 503;
+  if (!response.ok || result?.ok === false || returnedData?.ok === false || returnedData?.error) {
+    const error = new Error(returnedData?.error || result?.error || "TBC bridge request failed");
+    error.status = returnedData?.status || result?.status || response.status || 503;
     throw error;
   }
-  return result.data ?? result;
+  return returnedData;
 }
 
 async function isAdmin(botId, initData) {
