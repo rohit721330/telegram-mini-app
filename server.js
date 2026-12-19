@@ -8,7 +8,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 app.use(express.json({ limit: "32kb" }));
 app.use(express.static(path.join(__dirname, "public")));
-const DEFAULT_BOT_ID = String(process.env.TBC_BOT_ID || "12317850");
+const DEFAULT_BOT_ID = String(process.env.TELEGRAM_BOT_ID || "9030523817");
 const PORT = Number(process.env.PORT || 3000);
 const bridgeSecret = String(process.env.TBC_BRIDGE_SECRET || "");
 
