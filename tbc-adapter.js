@@ -12,7 +12,7 @@ const REGISTRY_CACHE_MS = 10000;
 let registryCache = {expiresAt: 0, urls: {}};
 
 function validBotId(value) {
-  return /^\\d{5,15}$/.test(String(value || ""));
+  return /^\d{5,15}$/.test(String(value || ""));
 }
 
 function validateBridgeUrl(value) {
@@ -60,7 +60,7 @@ async function readRegistry(force = false) {
     : Array.isArray(result?.items) ? result.items : [];
   const urls = {};
   for (const item of items) {
-    const match = /^bridge_(\\d{5,15})$/.exec(String(item?.key || ""));
+    const match = /^bridge_(\d{5,15})$/.exec(String(item?.key || ""));
     const url = validateBridgeUrl(item?.value);
     if (match && url) urls[match[1]] = url;
   }
