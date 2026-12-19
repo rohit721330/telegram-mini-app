@@ -39,7 +39,9 @@ The existing bot `12317850` bridge was migrated into the registry so its current
 - `TBC_BOT_ID` — legacy default used only when a client omits `bot_id`; it is not a bridge map.
 - `TBC_BRIDGE_SECRET` — shared high-entropy HMAC and registration secret. Keep server-side.
 - `TBC_BRIDGE_REGISTRY_ID` — Vercel Edge Config store ID.
-- `TBC_BRIDGE_REGISTRY_TOKEN` — server-only Edge Config read/write token.
+- `TBC_BRIDGE_REGISTRY_TOKEN` — server-only Edge Config read token used with `https://global-config.vercel.com`.
+- `VERCEL_API_TOKEN` — server-only Vercel REST API token with permission to update this Global Config; required only for automatic bridge registration writes.
+- `VERCEL_TEAM_ID` — owning Vercel team ID used for Global Config write requests.
 - `TBC_BRIDGE_URL` and `TBC_BRIDGE_URLS` are no longer used by the dynamic adapter.
 
 ## Local run
