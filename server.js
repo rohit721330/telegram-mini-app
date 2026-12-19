@@ -21,7 +21,7 @@ function safeSecretMatch(candidate) {
 
 function registerBridge(req, res) {
   const authorization = String(req.get("authorization") || "");
-  const match = /^Bearer\\s+(.+)$/i.exec(authorization);
+  const match = /^Bearer\s+(.+)$/i.exec(authorization);
   if (!match || !safeSecretMatch(match[1])) {
     return res.status(401).json({error: "Bridge registration authorization failed."});
   }
@@ -40,7 +40,7 @@ function auth(req, res, next) {
   }
   const rawBotId = req.body?.botId ?? req.body?.bot_id ?? DEFAULT_BOT_ID;
   const botId = String(rawBotId).trim();
-  if (!/^\\d{5,15}$/.test(botId)) {
+  if (!/^\d{5,15}$/.test(botId)) {
     return res.status(400).json({ error: "Invalid Telegram bot ID." });
   }
   req.botId = botId;
@@ -125,7 +125,7 @@ app.post("/api/admin/bot-info", auth, admin, run("bot.info"));
 
 app.get("/health", async (req, res) => {
   const botId = String(req.query.bot_id || DEFAULT_BOT_ID);
-  const validBotId = /^\\d{5,15}$/.test(botId);
+  const validBotId = /^\d{5,15}$/.test(botId);
   try {
     const configuredBotIds = await tbc.configuredBotIds();
     res.json({
