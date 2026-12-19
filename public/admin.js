@@ -1,6 +1,8 @@
 const tg = window.Telegram?.WebApp;
+const requestedBotId = new URLSearchParams(window.location.search).get("bot_id") || "12317850";
+const APP_BOT_ID = /^\\d{5,15}$/.test(requestedBotId) ? requestedBotId : "12317850";
 const $ = id => document.getElementById(id);
-const state = { initData: "", summary: null, users: [], userOffset: 0, userQuery: "", userLimit: 25, transactions: [], transactionOffset: 0, transactionLimit: 25 };
+const state = { initData: "", botId: APP_BOT_ID, summary: null, users: [], userOffset: 0, userQuery: "", userLimit: 25, transactions: [], transactionOffset: 0, transactionLimit: 25 };
 
 const money = value => "₹" + Number(value || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const safe = value => value === null || value === undefined || value === "" ? "—" : String(value);
@@ -15,7 +17,7 @@ async function api(path, body = {}) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     cache: "no-store",
-    body: JSON.stringify({ initData: state.initData, ...body })
+    body: JSON.stringify({ ...body, initData: state.initData, botId: state.botId })
   });
   const data = await response.json().catch(() => ({ error: "Invalid server response." }));
   if (!response.ok) throw new Error(data.error || "Request failed.");
@@ -57,7 +59,7 @@ function renderDashboard() {
   setText("adminUser", d.user?.first_name || "Admin");
   setText("sidebarStatus", "Data synced");
   $("connectionBanner").classList.add("connected");
-  setText("connectionText", "Secure connection active · Live data loaded from bot #12317850");
+  setText("connectionText", "Secure connection active · Live data loaded from bot #" + state.botId);
   const settings = d.settings || {};
   renderKeyValues("overviewList", [
     ["Bot status", settings.bot_status], ["Withdraw status", settings.withdraw_status],
@@ -74,7 +76,7 @@ function renderDashboard() {
   renderRecordList("dashboardGifts", d.gift_codes, {
     title: x => "Code " + safe(x.code), subtitle: x => safe(x.claimed) + " claims · " + (x.is_active ? "Active" : "Inactive"), amount: x => money(x.amount)
   }, "No gift codes found.");
-  renderKeyValues("botInfoList", [["TBC Bot ID", "12317850"], ["Registered users", d.total_users], ["Total withdrawals", d.total_withdraw_count], ["Remaining fund", money(d.remaining_fund)]]);
+  renderKeyValues("botInfoList", [["TBC Bot ID", state.botId], ["Registered users", d.total_users], ["Total withdrawals", d.total_withdraw_count], ["Remaining fund", money(d.remaining_fund)]]);
   loadBotInfo();
 }
 async function loadBotInfo() {
@@ -222,6 +224,10 @@ async function init() {
     return;
   }
   state.initData = tg.initData;
+  const brandLink = document.querySelector(".sidebar-brand");
+  if (brandLink) brandLink.href = "/admin?bot_id=" + encodeURIComponent(state.botId);
+  setText("linkedBotId", "#" + state.botId);
+  setText("botIdPill", "TBC #" + state.botId);
   tg.ready(); tg.expand();
   await refreshAll();
 }
