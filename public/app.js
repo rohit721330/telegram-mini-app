@@ -1,4 +1,6 @@
 const tg = window.Telegram?.WebApp;
+const requestedBotId = new URLSearchParams(window.location.search).get("bot_id") || tg?.initDataUnsafe?.start_param?.match(/(?:^|&)bot_id=(\\d{5,15})(?:&|$)/)?.[1] || "12317850";
+const APP_BOT_ID = /^\\d{5,15}$/.test(requestedBotId) ? requestedBotId : "12317850";
 const $ = (id) => document.getElementById(id);
 const state = { user: null, bot: null, data: null, tab: "home" };
 
@@ -23,7 +25,7 @@ async function api(path, body={}){
     method:"POST",
     headers:{"Content-Type":"application/json"},
     cache:"no-store",
-    body:JSON.stringify({initData:tg?.initData||"",...body})
+    body:JSON.stringify({...body,initData:tg?.initData||"",botId:APP_BOT_ID})
   });
   const result=await response.json().catch(()=>({error:"Invalid server response"}));
   console.info("[MINI_APP] api_response_received", {path, status:response.status, ok:response.ok, fields:Object.keys(result||{}), error:result?.error||null});
@@ -153,7 +155,8 @@ $("saveWalletBtn").addEventListener("click",async()=>{
 });
 $("withdrawBtn").addEventListener("click",()=>{
   const botUsername=state.bot?.username;
-  const url=botUsername ? "https://t.me/"+String(botUsername).replace(/^@/,"") : "https://t.me/WalletWebTest_Bot";
+  if(!botUsername){$("withdrawMessage").textContent="Bot username unavailable. Open the connected Telegram bot and continue from its menu.";return;}
+  const url="https://t.me/"+String(botUsername).replace(/^@/,"");
   if(tg?.openTelegramLink) tg.openTelegramLink(url);
   else window.open(url,"_blank");
   $("withdrawMessage").textContent="Continue in the Telegram bot and use the existing withdrawal flow.";
