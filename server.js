@@ -30,7 +30,7 @@ function registerBridge(req, res) {
   const botToken = String(req.body?.bot_token ?? "").trim();
   const bridgeUrl = String(req.body?.bridge_url ?? req.body?.bridgeUrl ?? "").trim();
 
-  if (!/^\\d{5,15}$/.test(telegramBotId) || !/^\\d{5,15}:[A-Za-z0-9_-]+$/.test(botToken)) {
+  if (!/^\d{5,15}$/.test(telegramBotId) || !/^\d{5,15}:[A-Za-z0-9_-]+$/.test(botToken)) {
     return res.status(400).json({error: "A valid Telegram bot ID and bot token are required."});
   }
 
