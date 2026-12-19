@@ -124,6 +124,16 @@ async function registerBridge({botId, bridgeUrl}) {
     throw error;
   }
 
+  // A previously provisioned identical URL needs no write credential.
+  // This keeps repeated /start registration idempotent while still requiring
+  // a Vercel API token whenever the registry value must actually change.
+  const currentRegistry = await readRegistry(true);
+  if (currentRegistry[id] === url) {
+    registryCache = {expiresAt: Date.now() + REGISTRY_CACHE_MS, urls: currentRegistry};
+    console.info("[TBC_REGISTRY] bridge_already_registered", {botId: id});
+    return {botId: id, registered: true, alreadyRegistered: true};
+  }
+
   if (!vercelApiToken) {
     const error = new Error("Bridge registration is not enabled yet: VERCEL_API_TOKEN is missing or lacks Global Config write access.");
     error.status = 503;
