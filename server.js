@@ -108,6 +108,22 @@ function run(action) {
         payload: req.body || {}
       });
       const normalized = unwrapBridgeResponse(result);
+      if (action === "bot.info") {
+        const profile = normalized && typeof normalized === "object" ? normalized : {};
+        const photoData = typeof profile.photo_data === "string" ? profile.photo_data : "";
+        console.info("[BOT_INFO] profile_result", {
+          telegramBotId: String(profile.id || ""),
+          name: String(profile.name || ""),
+          username: String(profile.username || ""),
+          nameAvailable: Boolean(profile.name),
+          usernameAvailable: Boolean(profile.username),
+          photoStatus: String(profile.photo_status || (profile.photo_available ? "loaded" : "not_available")),
+          photoHttpStatus: Number(profile.photo_http_status || 0),
+          photoCount: Number(profile.photo_count || 0),
+          photoAvailable: profile.photo_available === true || Boolean(photoData),
+          photoDataLength: photoData.length
+        });
+      }
       console.info("[API_ROUTE] request_succeeded", {
         action, path: req.path, botId: req.botId, fields: Object.keys(normalized || {})
       });
