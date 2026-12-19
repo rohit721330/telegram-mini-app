@@ -7,7 +7,8 @@ import crypto from "node:crypto";
 
 const bridgeSecret = String(process.env.TBC_BRIDGE_SECRET || "");
 const registryId = String(process.env.TBC_BRIDGE_REGISTRY_ID || "").trim();
-const registryToken = String(process.env.TBC_BRIDGE_REGISTRY_TOKEN || "").trim();
+const vercelApiToken = String(process.env.VERCEL_API_TOKEN || "").trim();
+const vercelTeamId = String(process.env.VERCEL_TEAM_ID || "").trim();
 const REGISTRY_CACHE_MS = 10000;
 let registryCache = {expiresAt: 0, urls: {}};
 
@@ -31,7 +32,7 @@ function validateBridgeUrl(value) {
 }
 
 function registryReady() {
-  return Boolean(registryId && registryToken);
+  return Boolean(registryId && vercelApiToken && vercelTeamId);
 }
 
 async function readRegistry(force = false) {
@@ -44,8 +45,8 @@ async function readRegistry(force = false) {
   if (!force && registryCache.expiresAt > Date.now()) return registryCache.urls;
 
   const response = await fetch(
-    "https://global-config.vercel.com/" + encodeURIComponent(registryId) + "/items?token=" + encodeURIComponent(registryToken),
-    {method: "GET", headers: {Authorization: "Bearer " + registryToken}}
+    "https://api.vercel.com/v1/global-config/" + encodeURIComponent(registryId) + "/items?teamId=" + encodeURIComponent(vercelTeamId),
+    {method: "GET", headers: {Authorization: "Bearer " + vercelApiToken}}
   );
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -117,7 +118,6 @@ async function registerBridge({botId, bridgeUrl}) {
     throw error;
   }
 
-  const vercelApiToken = String(process.env.VERCEL_API_TOKEN || "").trim();
   if (!vercelApiToken) {
     const error = new Error("Bridge registration is not enabled yet: VERCEL_API_TOKEN is missing.");
     error.status = 503;
