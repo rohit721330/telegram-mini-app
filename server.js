@@ -1,5 +1,6 @@
 import express from "express";
 import path from "node:path";
+import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { tbc } from "./tbc-adapter.js";
 
@@ -9,6 +10,28 @@ app.use(express.json({ limit: "32kb" }));
 app.use(express.static(path.join(__dirname, "public")));
 const DEFAULT_BOT_ID = String(process.env.TBC_BOT_ID || "12317850");
 const PORT = Number(process.env.PORT || 3000);
+const bridgeSecret = String(process.env.TBC_BRIDGE_SECRET || "");
+
+function safeSecretMatch(candidate) {
+  if (!bridgeSecret || typeof candidate !== "string") return false;
+  const supplied = Buffer.from(candidate);
+  const expected = Buffer.from(bridgeSecret);
+  return supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected);
+}
+
+function registerBridge(req, res) {
+  const authorization = String(req.get("authorization") || "");
+  const match = /^Bearer\\s+(.+)$/i.exec(authorization);
+  if (!match || !safeSecretMatch(match[1])) {
+    return res.status(401).json({error: "Bridge registration authorization failed."});
+  }
+
+  const botId = String(req.body?.bot_id ?? req.body?.botId ?? "").trim();
+  const bridgeUrl = String(req.body?.bridge_url ?? req.body?.bridgeUrl ?? "").trim();
+  tbc.registerBridge({botId, bridgeUrl})
+    .then(result => res.set("Cache-Control", "no-store").json({ok: true, ...result}))
+    .catch(error => res.status(error.status || 503).json({error: error.message || "Bridge registration failed."}));
+}
 
 function auth(req, res, next) {
   const initData = req.body?.initData;
@@ -17,7 +40,7 @@ function auth(req, res, next) {
   }
   const rawBotId = req.body?.botId ?? req.body?.bot_id ?? DEFAULT_BOT_ID;
   const botId = String(rawBotId).trim();
-  if (!/^\d{5,15}$/.test(botId)) {
+  if (!/^\\d{5,15}$/.test(botId)) {
     return res.status(400).json({ error: "Invalid Telegram bot ID." });
   }
   req.botId = botId;
@@ -71,6 +94,8 @@ function run(action) {
   };
 }
 
+app.post("/api/bridge/register", registerBridge);
+
 app.post("/api/user/summary", auth, run("user.summary"));
 app.post("/api/bot/info", auth, run("bot.info"));
 app.post("/api/user/redeem", auth, run("user.redeem"));
@@ -83,16 +108,22 @@ app.post("/api/admin/users", auth, admin, run("admin.users"));
 app.post("/api/admin/transactions", auth, admin, run("admin.transactions"));
 app.post("/api/admin/bot-info", auth, admin, run("bot.info"));
 
-app.get("/health", (req, res) => {
+app.get("/health", async (req, res) => {
   const botId = String(req.query.bot_id || DEFAULT_BOT_ID);
-  const validBotId = /^\d{5,15}$/.test(botId);
-  res.json({
-    ok: true,
-    multiBot: true,
-    botId: validBotId ? botId : null,
-    adapterConfigured: validBotId && tbc.isConfigured(botId),
-    configuredBotCount: tbc.configuredBotIds().length
-  });
+  const validBotId = /^\\d{5,15}$/.test(botId);
+  try {
+    const configuredBotIds = await tbc.configuredBotIds();
+    res.json({
+      ok: true,
+      multiBot: true,
+      dynamicRegistry: true,
+      botId: validBotId ? botId : null,
+      adapterConfigured: validBotId && configuredBotIds.includes(botId) && Boolean(bridgeSecret),
+      configuredBotCount: configuredBotIds.length
+    });
+  } catch (error) {
+    res.status(503).json({ok: false, dynamicRegistry: true, error: "Bridge registry unavailable."});
+  }
 });
 
 app.get("/admin", (req, res) => res.sendFile(path.join(__dirname, "public", "admin.html")));
