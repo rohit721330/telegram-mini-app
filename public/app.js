@@ -58,8 +58,28 @@ function setTab(tab){
   document.querySelectorAll(".nav-item").forEach(btn=>btn.classList.toggle("active",btn.dataset.tab===tab));
   if(tab==="withdraw" && state.data) $("withdrawBalance").textContent="₹"+money(state.data.balance);
 }
+function normalizeBotData(source){
+  const data=source && typeof source==="object" ? source : {};
+  const candidates=[data.bot,data.bot_details,data.bot_info,data.botInfo,data.bot_profile];
+  let details={};
+  for(const candidate of candidates){
+    if(candidate && typeof candidate==="object" && !Array.isArray(candidate) && Object.keys(candidate).length){
+      details=candidate;
+      break;
+    }
+  }
+  return {
+    ...details,
+    id:details.id || details.telegram_id || data.bot_id || data.telegram_bot_id || "",
+    name:details.name || details.first_name || details.bot_name || data.bot_name || data.bot_first_name || "",
+    first_name:details.first_name || details.name || data.bot_first_name || "",
+    username:details.username || details.bot_username || data.bot_username || "",
+    photo_data:details.photo_data || details.profile_photo || details.bot_photo_data || data.bot_photo_data || "",
+    profile_photo:details.profile_photo || details.photo_data || data.bot_photo_data || ""
+  };
+}
 function applyBotData(bot){
-  const details=bot||{};
+  const details=normalizeBotData(bot);
   const name=details.name || details.first_name || details.bot_name || "WALLET";
   $("botName").textContent=name;
   $("botUsername").textContent=details.username ? "@"+String(details.username).replace(/^@/,"") : "SECURE MINI APP";
@@ -68,7 +88,7 @@ function applyBotData(bot){
 function applyData(raw){
   const data=raw && typeof raw==="object" ? raw : {};
   const user=data.user || data.user_details || {};
-  const bot=data.bot || data.bot_details || {};
+  const bot=normalizeBotData(data);
   const fallback=telegramUserFallback();
   state.data=data;
   state.user=user;
@@ -120,10 +140,10 @@ async function load(){
     console.info("[MINI_APP] summary_loaded", {hasUser:Boolean(data.user||data.user_details), hasBot:Boolean(data.bot||data.bot_details), balancePresent:data.balance!==undefined, referralsPresent:data.referrals!==undefined});
     applyData(data);
     if(botResult.status==="fulfilled"){
-      const botInfo=botResult.value || {};
-      state.bot={...(state.bot||{}),...botInfo};
+      const botInfo=normalizeBotData(botResult.value || {});
+      state.bot=normalizeBotData({...data,...(state.bot||{}),...botInfo});
       applyBotData(state.bot);
-      console.info("[MINI_APP] bot_profile_loaded", {namePresent:Boolean(state.bot?.name||state.bot?.first_name), usernamePresent:Boolean(state.bot?.username), photoPresent:Boolean(state.bot?.photo_data)});
+      console.info("[MINI_APP] bot_profile_loaded", {namePresent:Boolean(state.bot?.name||state.bot?.first_name), usernamePresent:Boolean(state.bot?.username), photoPresent:Boolean(state.bot?.photo_data), fields:Object.keys(botInfo)});
     } else {
       console.error("Bot profile request failed:",botResult.reason?.message);
       $("homeNotice").textContent="Account data loaded. Bot profile could not be fetched: "+(botResult.reason?.message||"Unknown error");
